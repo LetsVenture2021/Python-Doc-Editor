@@ -1,0 +1,19 @@
+## Copilot Instructions for Python-Doc-Editor
+
+- **Architecture**: FastAPI backend in `backend/` with SQLite persistence (`data/studio.db` created at startup) and a Tkinter desktop client in `app.py` that calls the API. No auth. CORS wide open for local use.
+- **Server entrypoint**: `backend/server.py` exposes `app`; run with `python -m backend.server` or `uvicorn backend.server:app --host 127.0.0.1 --port 8000`. Startup initializes tables via `db.init_db()`.
+- **Config**: `backend/settings.py` loads env via `dotenv`. Key vars: `OPENAI_API_KEY`, optional `OPENAI_MODEL` (defaults `gpt-4o-mini`), `OPENAI_MAX_TOKENS` (default 1600). Data dir is `data/` relative to repo root.
+- **Data model**: SQLAlchemy models in `backend/models.py` for `Deal`, `Document`, `Revision`, plus unused `ClauseLibraryItem`, `ChecklistItem`. Relationships: `Deal.documents`, `Document.revisions`. JSON columns used for metadata, issues, etc.
+- **Schemas**: Pydantic request/response models in `backend/schemas.py`. `ImproveRequest.settings` is `RunSettings` (tone, risk_posture, jurisdiction, model, max_tokens, clause_toggles, enable_upgrades).
+- **API surface** (all in `backend/server.py`): `/health`; `POST /deals`; `GET /deals`; `POST /documents`; `GET /deals/{deal_id}/documents`; `GET /documents/{document_id}`; `GET /documents/{document_id}/revisions`; `POST /improve` (calls model, stores revision); `POST /export/{deal_id}` (writes txt and diff files into `data/`).
+- **Service layer**: `backend/services.py` contains helpers for reading files, metadata extraction, prompt building, OpenAI call, diffing, revision creation, export packaging. Edits that touch model behavior should go through these helpers to keep endpoints thin.
+- **OpenAI call path**: `call_model()` builds an OpenAI Responses API client when `OPENAI_API_KEY` is set; otherwise returns a deterministic fallback payload. Errors from OpenAI currently fall back silently. If you change this, keep client-side flows (Tkinter) tolerant of missing keys.
+- **Prompting**: `build_improvement_prompt()` encodes tone, risk posture, jurisdiction, and clause toggles; it always instructs to preserve economics unless `allow_economic_changes` is True.
+- **Diffs**: `make_diff()` uses `difflib.unified_diff` on line splits. Revisions store both improved text and diff text.
+- **Revisions**: `create_revision()` assigns sequential `revision_number` via `next_revision_number()`. When extending revision data, adjust both SQLAlchemy model and Pydantic response.
+- **Export**: `export_package()` writes latest revision text per document and diff (if present) into a timestamped folder under `data/`. Caller returns the folder path.
+- **Client flow** (`app.py`): on startup creates a deal, allows paste/open doc, saves via `POST /documents`, calls `POST /improve` in a background thread, renders tabs for Improved/Issues/Questions/Exhibits/Upgrades/Diff, and can export. Keep API contracts stable to avoid breaking the desktop app.
+- **Placeholders/metadata**: Placeholder detection uses `[bracketed]` regex in `services.extract_placeholders()`. Metadata snapshot auto-extracted on document create if not provided.
+- **Testing/builds**: No test suite or build tooling present. Keep changes runnable via `pip install -r requirements.txt` and `python -m backend.server`. Tkinter client expects API at `http://127.0.0.1:8000`.
+- **Patterns to follow**: Keep DB session handling via `Depends(get_db)` and commit/refresh pattern. Prefer adding new business logic in `services.py` with small endpoints. Maintain JSON-serializable payloads for OpenAI response handling.
+- **When adding settings**: thread through `RunSettings` (schemas), persistence if needed (models), and include defaults in `settings.py` or request parsing.

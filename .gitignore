@@ -1,0 +1,48 @@
+# ===== Python =====
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+*.egg-info/
+.eggs/
+
+# ===== Virtual Environments =====
+.venv/
+venv/
+env/
+ENV/
+.virtualenv/
+
+# ===== Environment Variables =====
+.env
+.env.*
+!.env.example
+
+# ===== Build / Distribution =====
+build/
+dist/
+*.spec
+
+# ===== Logs =====
+*.log
+logs/
+
+# ===== IDE / Editors =====
+.vscode/
+.idea/
+*.iml
+*.swp
+*.swo
+
+# ===== OS =====
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ===== GUI / Outputs =====
+outputs/
+exports/
+redlines/
+diffs/
+data/
