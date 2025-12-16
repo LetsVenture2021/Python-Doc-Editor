@@ -1,4 +1,5 @@
-import json
+"""Investor Document Perfection Studio Tkinter application."""
+
 import re
 import threading
 from datetime import datetime
